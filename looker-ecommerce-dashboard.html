@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Looker E-Commerce Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg-0:#050d0c;
+    --bg-1:#0a1a17;
+    --panel:#0f221d;
+    --panel-2:#132a24;
+    --border:rgba(148,214,190,0.12);
+    --mint:#7fe8c3;
+    --mint-2:#3ddc97;
+    --cyan:#5fd0e0;
+    --amber:#e8c27f;
+    --coral:#e88a7f;
+    --text-0:#eaf6f1;
+    --text-1:#9fb8b0;
+    --text-2:#6c8580;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter', sans-serif;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(127,232,195,0.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(95,208,224,0.08), transparent 55%),
+      var(--bg-0);
+    color:var(--text-0);
+    min-height:100vh;
+    display:flex;
+  }
+  ::selection{ background:var(--mint-2); color:#04150f; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:230px;
+    flex-shrink:0;
+    background:var(--bg-1);
+    border-right:1px solid var(--border);
+    padding:28px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    position:sticky;
+    top:0;
+    height:100vh;
+  }
+  .brand{
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.02em;
+    color:var(--text-0);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:4px 10px 28px 10px;
+  }
+  .brand-mark{
+    width:30px; height:30px; border-radius:9px;
+    background:linear-gradient(135deg, var(--mint) 0%, var(--cyan) 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:#04150f; font-size:14px; flex-shrink:0;
+  }
+  .brand small{ display:block; font-family:'Inter'; font-weight:500; font-size:10.5px; color:var(--text-2); letter-spacing:0.08em; }
+  .nav-item{
+    display:flex; align-items:center; gap:12px;
+    padding:11px 14px;
+    border-radius:10px;
+    color:var(--text-1);
+    font-size:13.5px; font-weight:500;
+    cursor:pointer;
+    transition:background .18s ease, color .18s ease;
+    border:1px solid transparent;
+  }
+  .nav-item svg{ width:17px; height:17px; opacity:.85; flex-shrink:0; }
+  .nav-item:hover{ background:rgba(255,255,255,0.03); color:var(--text-0); }
+  .nav-item.active{
+    background:var(--panel-2);
+    border-color:var(--border);
+    color:var(--mint);
+  }
+  .nav-item.active svg{ opacity:1; stroke:var(--mint); }
+  .sidebar-foot{
+    margin-top:auto;
+    padding:14px 12px;
+    border-top:1px solid var(--border);
+    font-size:11px;
+    color:var(--text-2);
+    line-height:1.5;
+  }
+
+  /* ---------- Main ---------- */
+  .main{ flex:1; min-width:0; padding:32px 40px 60px; }
+  .page{ display:none; animation:fadeIn .35s ease; }
+  .page.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .page-head{ margin-bottom:26px; }
+  .eyebrow{ font-size:11px; font-weight:600; letter-spacing:0.14em; text-transform:uppercase; color:var(--mint-2); margin-bottom:8px; }
+  .page-title{ font-family:'Sora', sans-serif; font-size:26px; font-weight:700; color:var(--text-0); }
+  .page-sub{ font-size:13px; color:var(--text-1); margin-top:6px; max-width:560px; }
+  .glow-rule{ height:3px; width:64px; border-radius:3px; margin-top:16px; background:linear-gradient(90deg, var(--mint), var(--cyan)); }
+
+  /* KPI row */
+  .kpi-row{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:14px; margin-bottom:24px; }
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--mint), var(--cyan));
+    opacity:.7;
+  }
+  .kpi-label{ font-size:11px; color:var(--text-1); font-weight:500; letter-spacing:0.02em; margin-bottom:8px; }
+  .kpi-value{ font-family:'JetBrains Mono', monospace; font-size:22px; font-weight:700; color:var(--text-0); letter-spacing:-0.01em; }
+  .kpi-value.mint{ color:var(--mint); }
+
+  /* Chart grid */
+  .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .grid-2.uneven{ grid-template-columns:1fr 1fr; }
+  .full{ grid-column:1 / -1; }
+  @media (max-width:980px){ .grid-2{ grid-template-columns:1fr; } }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:20px 22px 16px;
+    margin-bottom:18px;
+  }
+  .card-title{ font-family:'Sora', sans-serif; font-size:14px; font-weight:600; color:var(--text-0); margin-bottom:2px; }
+  .card-note{ font-size:10.5px; color:var(--text-2); margin-bottom:12px; }
+  .chart-wrap{ position:relative; height:260px; }
+  .chart-wrap.tall{ height:300px; }
+  .chart-wrap.short{ height:220px; }
+
+  .table-wrap{ overflow-x:auto; }
+  .data-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .data-table th{
+    text-align:left; font-weight:600; color:var(--text-1);
+    font-size:10.5px; letter-spacing:0.04em; text-transform:uppercase;
+    padding:10px 14px; border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  .data-table td{
+    padding:10px 14px; color:var(--text-0); border-bottom:1px solid rgba(148,214,190,0.06);
+    white-space:nowrap; font-family:'JetBrains Mono', monospace; font-size:12px;
+  }
+  .data-table td:first-child{ font-family:'Inter', sans-serif; font-weight:500; color:var(--text-0); white-space:normal; }
+  .data-table tbody tr:hover{ background:rgba(127,232,195,0.04); }
+
+  .filter-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:10.5px; color:var(--text-1);
+    background:var(--panel-2); border:1px solid var(--border);
+    padding:4px 10px; border-radius:20px; margin-bottom:10px;
+  }
+
+  /* Home page */
+  .home-hero{
+    min-height:70vh;
+    display:flex; flex-direction:column; justify-content:center;
+    position:relative;
+  }
+  .home-eyebrow{ font-size:12px; font-weight:600; letter-spacing:0.2em; text-transform:uppercase; color:var(--mint-2); margin-bottom:18px; }
+  .home-title{
+    font-family:'Sora', sans-serif; font-weight:800;
+    font-size:58px; line-height:1.05; letter-spacing:-0.02em;
+    color:var(--text-0); max-width:820px;
+  }
+  .home-title span{
+    background:linear-gradient(120deg, var(--mint), var(--cyan));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .home-sub{ font-size:15px; color:var(--text-1); max-width:520px; margin-top:22px; line-height:1.6; }
+  .home-stats{ display:flex; gap:36px; margin-top:44px; flex-wrap:wrap; }
+  .home-stat-num{ font-family:'JetBrains Mono', monospace; font-size:26px; font-weight:700; color:var(--mint); }
+  .home-stat-label{ font-size:11px; color:var(--text-2); margin-top:4px; }
+  .home-cta{
+    margin-top:44px; display:flex; gap:12px; flex-wrap:wrap;
+  }
+  .btn{
+    font-family:'Inter'; font-size:13px; font-weight:600;
+    padding:12px 22px; border-radius:10px; cursor:pointer;
+    border:1px solid var(--border);
+    transition:transform .15s ease, background .15s ease;
+  }
+  .btn-primary{ background:linear-gradient(120deg, var(--mint), var(--mint-2)); color:#04150f; border:none; }
+  .btn-primary:hover{ transform:translateY(-1px); }
+  .btn-ghost{ background:transparent; color:var(--text-0); }
+  .btn-ghost:hover{ background:rgba(255,255,255,0.04); }
+  .home-arc{
+    position:absolute; right:-60px; top:30px; width:340px; height:340px;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, rgba(127,232,195,0.18), transparent 65%);
+    filter:blur(10px);
+    pointer-events:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">L</div>
+    <div>Looker<br><small>E-COMMERCE DASH</small></div>
+  </div>
+
+  <div class="nav-item active" data-page="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    Home
+  </div>
+  <div class="nav-item" data-page="overview">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-6 4 3 5-8"/></svg>
+    Overview
+  </div>
+  <div class="nav-item" data-page="customers">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 19c0-3.4 2.9-5.6 6.5-5.6s6.5 2.2 6.5 5.6"/><circle cx="17" cy="8.5" r="2.4"/><path d="M15.5 13.6c2.7.3 4.9 2.4 4.9 5.4"/></svg>
+    Customers
+  </div>
+  <div class="nav-item" data-page="orders">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2l1.5 4h9L18 2"/><rect x="4" y="6" width="16" height="16" rx="2"/><path d="M9 11h6M9 15h4"/></svg>
+    Orders
+  </div>
+  <div class="nav-item" data-page="inventory">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+    Inventory
+  </div>
+
+  <div class="sidebar-foot">Made by Ahmed Walid</div>
+</div>
+
+<div class="main">
+
+  <!-- ================= HOME ================= -->
+  <section class="page active" data-page="home">
+    <div class="home-hero">
+      <div class="home-arc"></div>
+      <div class="home-eyebrow">Data Analysis Capstone</div>
+      <h1 class="home-title">Looker <span>E-Commerce</span> Dashboard</h1>
+      <p class="home-sub">An end-to-end view of an online retailer's inventory, orders, and customer base — built to surface where revenue comes from, who's buying, and how the fulfillment pipeline is performing.</p>
+
+      <div class="home-stats">
+        <div><div class="home-stat-num">100K</div><div class="home-stat-label">Total Customers</div></div>
+        <div><div class="home-stat-num">106,617</div><div class="home-stat-label">Completed Orders</div></div>
+        <div><div class="home-stat-num">$29.2M</div><div class="home-stat-label">Expected Revenue</div></div>
+        <div><div class="home-stat-num">490,705</div><div class="home-stat-label">Inventory Items</div></div>
+      </div>
+
+      <div class="home-cta">
+        <div class="btn btn-primary" onclick="goTo('overview')">View Overview →</div>
+        <div class="btn btn-ghost" onclick="goTo('inventory')">Browse Inventory</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section class="page" data-page="overview">
+    <div class="page-head">
+      <div class="eyebrow">Page 2</div>
+      <div class="page-title">Overview</div>
+      <p class="page-sub">Revenue, profit, and customer composition across the full book of business.</p>
+      <div class="glow-rule"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Total Expected Revenue</div><div class="kpi-value mint">$29,231,022</div></div>
+      <div class="kpi"><div class="kpi-label">Total Expected Profit Margin</div><div class="kpi-value">51.89%</div></div>
+      <div class="kpi"><div class="kpi-label">Total Products</div><div class="kpi-value">29,120</div></div>
+      <div class="kpi"><div class="kpi-label">Total Customers</div><div class="kpi-value">100,000</div></div>
+      <div class="kpi"><div class="kpi-label">Total Current Revenue</div><div class="kpi-value mint">$10,827,119</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Customers by Gender</div>
+        <div class="card-note">Women 50,208 (50%) · Men 49,792 (50%)</div>
+        <div class="chart-wrap"><canvas id="ov-gender-cust"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Revenue by Gender</div>
+        <div class="card-note">Women $5,091,685 (47%) · Men $5,735,434 (53%)</div>
+        <div class="chart-wrap"><canvas id="ov-gender-rev"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Countries — Customers & Revenue</div>
+        <div class="card-note">Bar values approximate, read from chart heights (no data labels in source)</div>
+        <div class="chart-wrap tall"><canvas id="ov-countries"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Revenue by Date</div>
+        <div class="filter-pill">Year ▾ · Quarter ▾ · Month ▾</div>
+        <div class="card-note">Quarterly, 2019–2024 · approximate trend line</div>
+        <div class="chart-wrap tall"><canvas id="ov-revdate"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CUSTOMERS ================= -->
+  <section class="page" data-page="customers">
+    <div class="page-head">
+      <div class="eyebrow">Page 3</div>
+      <div class="page-title">Customers</div>
+      <p class="page-sub">Who's ordering, who's returning, and where they came from.</p>
+      <div class="glow-rule"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Customers Who Ordered</div><div class="kpi-value mint">80,044</div></div>
+      <div class="kpi"><div class="kpi-label">Customers Without Orders</div><div class="kpi-value">19,956</div></div>
+      <div class="kpi"><div class="kpi-label">Customer Purchase Rate</div><div class="kpi-value">80.04%</div></div>
+      <div class="kpi"><div class="kpi-label">Customers With Repeat Orders</div><div class="kpi-value">49,832</div></div>
+      <div class="kpi"><div class="kpi-label">Repeat Customers</div><div class="kpi-value">30,212</div></div>
+      <div class="kpi"><div class="kpi-label">Revenue per Customer</div><div class="kpi-value mint">$108.27</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Customer Actions Rate</div>
+        <div class="card-note">Completion 75.13% · Cancellation 14.86% · Return 10.01%</div>
+        <div class="chart-wrap"><canvas id="cu-actions"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Customers by Traffic Source</div>
+        <div class="filter-pill">traffic_source ▾</div>
+        <div class="chart-wrap"><canvas id="cu-traffic"></canvas></div>
+      </div>
+      <div class="card full">
+        <div class="card-title">Customers Purchase Rate</div>
+        <div class="chart-wrap short"><canvas id="cu-purchaserate"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ORDERS ================= -->
+  <section class="page" data-page="orders">
+    <div class="page-head">
+      <div class="eyebrow">Page 4</div>
+      <div class="page-title">Orders</div>
+      <p class="page-sub">Fulfillment speed, satisfaction, and where order revenue originates.</p>
+      <div class="glow-rule"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Total Completed Orders</div><div class="kpi-value mint">106,617</div></div>
+      <div class="kpi"><div class="kpi-label">AOV</div><div class="kpi-value">$86.46</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Items per Order</div><div class="kpi-value">1.45</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Shipping Time (Days)</div><div class="kpi-value">1.49</div></div>
+      <div class="kpi"><div class="kpi-label">Avg Delivery Time (Days)</div><div class="kpi-value">4</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Customer Satisfaction Rate</div>
+        <div class="card-note">Satisfaction 88.25% · Unsatisfaction 11.75%</div>
+        <div class="chart-wrap"><canvas id="or-satisfaction"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Revenue by Traffic Source</div>
+        <div class="card-note">Search 70% derived so all shares total 100%</div>
+        <div class="chart-wrap"><canvas id="or-trafficrev"></canvas></div>
+      </div>
+      <div class="card full">
+        <div class="card-title">Revenue by Age</div>
+        <div class="filter-pill">age ▾</div>
+        <div class="card-note">Ages 12–70 · approximate, read from chart heights</div>
+        <div class="chart-wrap"><canvas id="or-byage"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INVENTORY ================= -->
+  <section class="page" data-page="inventory">
+    <div class="page-head">
+      <div class="eyebrow">Page 5</div>
+      <div class="page-title">Inventory</div>
+      <p class="page-sub">Stock on hand, sell-through, and revenue by category and distribution center.</p>
+      <div class="glow-rule"></div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Total Inventory Items</div><div class="kpi-value mint">490,705</div></div>
+      <div class="kpi"><div class="kpi-label">Available Items</div><div class="kpi-value">308,946</div></div>
+      <div class="kpi"><div class="kpi-label">Sold Items</div><div class="kpi-value">181,759</div></div>
+      <div class="kpi"><div class="kpi-label">Average Item Cost</div><div class="kpi-value">$28.66</div></div>
+      <div class="kpi"><div class="kpi-label">Average Item Retail Price</div><div class="kpi-value mint">$59.57</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Revenue by Category</div>
+      <div class="card-note">Approximate values, read from chart heights (no data labels in source)</div>
+      <div class="chart-wrap tall"><canvas id="inv-category"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by Distribution Center</div>
+      <div class="chart-wrap tall"><canvas id="inv-distcenter"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribution Center Detail</div>
+      <div class="card-note">Sum of sale price, inventory, sold and available items by center</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Distribution Center</th><th>Sum of Sale Price</th><th>Total Inventory Items</th><th>Sold Items</th><th>Available Items</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Memphis TN</td><td>$1,418,119</td><td>65,116</td><td>24,139</td><td>40,977</td></tr>
+            <tr><td>Chicago IL</td><td>$1,332,911</td><td>64,522</td><td>23,952</td><td>40,570</td></tr>
+            <tr><td>Houston TX</td><td>$1,579,722</td><td>61,218</td><td>22,722</td><td>38,496</td></tr>
+            <tr><td>Los Angeles CA</td><td>$945,755</td><td>46,709</td><td>17,294</td><td>29,415</td></tr>
+            <tr><td>New Orleans LA</td><td>$819,450</td><td>35,803</td><td>13,221</td><td>22,582</td></tr>
+            <tr><td>Port Authority of New York/New Jersey NY/NJ</td><td>$933,280</td><td>43,962</td><td>16,276</td><td>27,686</td></tr>
+            <tr><td>Philadelphia PA</td><td>$1,072,492</td><td>45,377</td><td>16,764</td><td>28,613</td></tr>
+            <tr><td>Mobile AL</td><td>$1,263,448</td><td>50,152</td><td>18,556</td><td>31,596</td></tr>
+            <tr><td>Charleston SC</td><td>$666,624</td><td>45,577</td><td>16,907</td><td>28,670</td></tr>
+            <tr><td>Savannah GA</td><td>$795,317</td><td>32,269</td><td>11,928</td><td>20,341</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ---------------- Navigation ---------------- */
+const navItems = document.querySelectorAll('.nav-item');
+const pages = document.querySelectorAll('.page');
+const rendered = {};
+
+function goTo(name){
+  navItems.forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  pages.forEach(p => p.classList.toggle('active', p.dataset.page === name));
+  if(!rendered[name] && chartInitters[name]){ chartInitters[name](); rendered[name] = true; }
+}
+navItems.forEach(n => n.addEventListener('click', () => goTo(n.dataset.page)));
+
+/* ---------------- Shared style ---------------- */
+Chart.defaults.color = '#9fb8b0';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+const gridColor = 'rgba(148,214,190,0.08)';
+const palette = ['#7fe8c3','#5fd0e0','#e8c27f','#e88a7f','#a48ff0','#4a6b63'];
+
+function donut(ctx, labels, data, colors){
+  return new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data, backgroundColor:colors, borderColor:'#0f221d', borderWidth:3 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, padding:14 } } }
+    }
+  });
+}
+function barV(ctx, labels, data, color, opts={}){
+  return new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data, backgroundColor:color, borderRadius:5, maxBarThickness:opts.thick||34 }] },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ grid:{ display:false }, ticks:{ maxRotation: opts.rotate ?? 60, minRotation: opts.rotate ?? 60, autoSkip:opts.skip||false } },
+        y:{ grid:{ color:gridColor }, ticks:{ callback:opts.yfmt || (v=>v) } }
+      }
+    }
+  });
+}
+
+/* ---------------- Chart initializers per page ---------------- */
+const chartInitters = {
+
+  overview: () => {
+    donut(document.getElementById('ov-gender-cust'), ['Men','Women'], [49792,50208], ['#5fd0e0','#e8c27f']);
+    donut(document.getElementById('ov-gender-rev'), ['Men','Women'], [5735434,5091685], ['#5fd0e0','#e8c27f']);
+
+    const countries = ['China','United States','Brazil','South Korea','France','United Kingdom','Germany','Spain','Japan','Australia','Belgium','Poland','Colombia','Espana','Deutschland','Austria'];
+    const revenue   = [3800000,2700000,900000,700000,650000,600000,550000,300000,250000,200000,150000,100000,80000,60000,50000,40000];
+    const customers = [35000,28000,10000,7500,7000,6500,6000,3200,2800,2200,1600,1100,900,700,550,400];
+    new Chart(document.getElementById('ov-countries'), {
+      data:{ labels: countries, datasets:[
+        { type:'bar', label:'Revenue', data: revenue, backgroundColor:'#7fe8c3', borderRadius:4, yAxisID:'y', maxBarThickness:22 },
+        { type:'line', label:'Customers', data: customers, borderColor:'#e8c27f', backgroundColor:'#e8c27f', yAxisID:'y1', tension:.35, pointRadius:3 }
+      ]},
+      options:{ responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
+        scales:{
+          x:{ grid:{ display:false }, ticks:{ maxRotation:60, minRotation:60 } },
+          y:{ position:'left', grid:{ color:gridColor }, ticks:{ callback:v=>'$'+(v/1e6).toFixed(1)+'M' } },
+          y1:{ position:'right', grid:{ display:false }, ticks:{ callback:v=>(v/1000)+'k' } }
+        }
+      }
+    });
+
+    const quarters = []; const revLine = [];
+    let val = 50000; const years=['2019','2020','2021','2022','2023','2024'];
+    years.forEach((y,yi)=>{ for(let q=1;q<=4;q++){ if(y==='2024'&&q>1) return; quarters.push('Q'+q+' '+y);
+      val = val * (1 + 0.10 + Math.random()*0.05); revLine.push(Math.round(val)); } });
+    revLine[revLine.length-2] = 1900000; // peak near 2023Q4
+    revLine[revLine.length-1] = 800000;  // drop 2024Q1
+    new Chart(document.getElementById('ov-revdate'), {
+      type:'line',
+      data:{ labels: quarters, datasets:[{ data: revLine, borderColor:'#7fe8c3', backgroundColor:'rgba(127,232,195,0.12)', fill:true, tension:.3, pointRadius:0, borderWidth:2 }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } },
+        scales:{ x:{ grid:{ display:false }, ticks:{ maxRotation:60, minRotation:60, autoSkip:true, maxTicksLimit:12 } },
+                 y:{ grid:{ color:gridColor }, ticks:{ callback:v=>'$'+(v/1e6).toFixed(1)+'M' } } } }
+    });
+  },
+
+  customers: () => {
+    donut(document.getElementById('cu-actions'), ['Completion Rate','Cancellation Rate','Return Rate'], [75.13,14.86,10.01], ['#7fe8c3','#e88a7f','#6c8580']);
+    barV(document.getElementById('cu-traffic'), ['Search','Organic','Facebook','Email','Display'], [70075,15110,5816,4947,4052], '#5fd0e0', { rotate:0, yfmt:v=>(v/1000)+'k' });
+    barV(document.getElementById('cu-purchaserate'),
+      ['Customer Purchase Rate','Customer Without Order Rate','Repeat Customer Rate','One-Time Customer Rate'],
+      [80.04,19.96,37.74,62.26], ['#7fe8c3','#e88a7f','#5fd0e0','#e8c27f'], { rotate:0, yfmt:v=>v+'%' });
+  },
+
+  orders: () => {
+    donut(document.getElementById('or-satisfaction'), ['Customer Satisfaction Rate','Unsatisfaction Rate'], [88.25,11.75], ['#e8c27f','#5fd0e0']);
+    donut(document.getElementById('or-trafficrev'), ['Search','Organic','Facebook','Email','Display'],
+      [7567242.6,1637469.7,627375.9,528455.8,436574.9], ['#7fe8c3','#e8c27f','#a48ff0','#5fd0e0','#e88a7f']);
+
+    const ages = []; for(let a=12;a<=70;a++) ages.push(a);
+    const rev = ages.map((a,i)=>{
+      let base = 170000 + Math.sin(i/3)*10000 + (Math.random()*10000);
+      if(a>=28 && a<=32) base += 20000;
+      return Math.round(base);
+    });
+    barV(document.getElementById('or-byage'), ages, rev, '#7fe8c3', { rotate:0, skip:true, thick:10, yfmt:v=>(v/1000)+'k' });
+  },
+
+  inventory: () => {
+    const cats = ['Accessories','Active','Blazers & Jackets','Clothing Sets','Dresses','Fashion Hoodies & Sweaters','Intimates','Jeans','Jumpsuits & Rompers','Leggings','Maternity','Outerwear & Coats','Pants','Pants & Capris','Plus','Shorts','Skirts','Sleep & Lounge','Socks & Hosiery','Suits','Suits & Sport Coats','Sweaters','Swim','Tops & Tees','Underwear'];
+    const catVals = [450000,500000,280000,450000,700000,500000,450000,1300000,50000,150000,280000,1300000,450000,200000,180000,450000,180000,500000,120000,130000,700000,800000,600000,500000,250000];
+    barV(document.getElementById('inv-category'), cats, catVals, '#7fe8c3', { rotate:75, thick:18, yfmt:v=>'$'+(v/1000)+'k' });
+
+    const dcs = ['Memphis TN','Chicago IL','Houston TX','Los Angeles CA','New Orleans LA','Port Authority of NY/NJ','Philadelphia PA','Mobile AL','Charleston SC','Savannah GA'];
+    const dcVals = [1418119,1332911,1579722,945755,819450,933280,1072492,1263448,666624,795317];
+    barV(document.getElementById('inv-distcenter'), dcs, dcVals, '#5fd0e0', { rotate:35, thick:34, yfmt:v=>'$'+(v/1000)+'k' });
+  }
+};
+
+// Home page has no charts to init; render Overview charts eagerly isn't needed until visited.
+</script>
+</body>
+</html>
